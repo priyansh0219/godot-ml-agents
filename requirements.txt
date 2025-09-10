@@ -1,0 +1,11 @@
+scons
+numpy
+pandas
+pylzma
+matplotlib
+jupyter
+ipykernel
+ipython
+grpcio-tools
+
+# torch from https://pytorch.org/
