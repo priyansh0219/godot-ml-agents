@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package agent;
+
+service AgentService {
+  rpc PlayStep(PlayStepRequest) returns (ActionResponse) {}
+}
+
+message PlayStepRequest {
+  repeated float state = 1;
+  float reward = 2;
+  bool done = 3;
+}
+
+message ActionResponse {
+  repeated float action = 1;
+}
+
