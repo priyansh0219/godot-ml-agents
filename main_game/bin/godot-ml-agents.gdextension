@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "godot_ml_agents_init"
+compatibility_minimum = "4.1"
+reloadable = true
+
+[libraries]
+windows.debug.x86_64 = "res://bin/godot-ml-agents.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://bin/godot-ml-agents.windows.template_release.x86_64.dll"

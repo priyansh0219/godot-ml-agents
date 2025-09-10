@@ -1,0 +1,14 @@
+
+env = SConscript("vendor/godot-cpp/SConstruct")
+
+env.Append(CPPPATH=["src/", "vendor/godot-cpp/include/"])
+sources = Glob("src/*.cpp")
+
+
+library = env.SharedLibrary(
+    "../../main_game/bin/godot-ml-agents{}{}".format(
+        env["suffix"], env["SHLIBSUFFIX"]),
+    source=sources,
+)
+
+Default(library)
