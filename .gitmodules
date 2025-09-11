@@ -1,3 +1,6 @@
 [submodule "ml-agents/gdextension/vendor/godot-cpp"]
 	path = ml-agents/gdextension/vendor/godot-cpp
 	url = https://github.com/godotengine/godot-cpp
+[submodule "ml-agents/gdextension/extern/godot-cpp"]
+	path = ml-agents/gdextension/extern/godot-cpp
+	url = https://github.com/godotengine/godot-cpp
