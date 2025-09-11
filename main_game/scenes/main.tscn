@@ -1,9 +1,8 @@
 [gd_scene load_steps=2 format=3 uid="uid://jnloftal8j60"]
 
-[ext_resource type="Texture2D" uid="uid://2muenu2ffx7p" path="res://icon.svg" id="1_o5qli"]
+[ext_resource type="Script" uid="uid://clyh4lwjol5vl" path="res://scripts/agent_logic.gd" id="1_o5qli"]
 
 [node name="Main" type="Node2D"]
 
-[node name="GDExample" type="GDExample" parent="."]
-texture = ExtResource("1_o5qli")
-centered = false
+[node name="MLAgent" type="MLAgent" parent="."]
+script = ExtResource("1_o5qli")

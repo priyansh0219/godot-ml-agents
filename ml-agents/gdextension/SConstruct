@@ -1,14 +1,53 @@
+import shutil
+import os
 
 env = SConscript("vendor/godot-cpp/SConstruct")
 
-env.Append(CPPPATH=["src/", "vendor/godot-cpp/include/"])
+env.Append(CPPPATH=[
+    ".",
+    "src/",
+    "vendor/godot-cpp/include/"
+])
 sources = Glob("src/*.cpp")
 
+env_proto = env.Clone()
+protobuf_sources = Glob("../protobuf/*.proto")
+grpc_cpp_plugin_path = shutil.which("grpc_cpp_plugin")
+proto_targets = env_proto.Command([
+    "protobuf/agent.grpc.pb.cc",
+    "protobuf/agent.grpc.pb.h",
+    "protobuf/agent.pb.cc",
+    "protobuf/agent.pb.h"],
+    protobuf_sources,
+    f"protoc -I.. --cpp_out=. --grpc_out=. --plugin=protoc-gen-grpc=\"{grpc_cpp_plugin_path}\" ../protobuf/agent.proto")
+
+grpc_parent_dir = os.path.dirname(os.path.dirname(grpc_cpp_plugin_path))
+grpc_include_dir_path = os.path.join(grpc_parent_dir, "include")
+env_proto.Append(CPPPATH=[grpc_include_dir_path])
+
+grpc_lib_path = os.path.join(grpc_parent_dir, "lib")
+env_proto.Append(LIBPATH=[grpc_lib_path])
+env_proto.Append(LIBS=[
+    "libprotobuf"
+])
+
+proto_cpp_sources = Glob("protobuf/*.cc")
+proto_cpp_sources += Glob("protobuf/*.cpp")
+proto_lib = env_proto.StaticLibrary("protobuf/godot-ml-agents-proto{}{}".format(
+    env["suffix"], env["LIBSUFFIX"]),
+    source=proto_cpp_sources
+)
+
+env.Append(LIBS=[proto_lib])
+
+# print(env.Dump())
 
 library = env.SharedLibrary(
     "../../main_game/bin/godot-ml-agents{}{}".format(
         env["suffix"], env["SHLIBSUFFIX"]),
     source=sources,
 )
+
+env.Depends(library, proto_targets)
 
 Default(library)
