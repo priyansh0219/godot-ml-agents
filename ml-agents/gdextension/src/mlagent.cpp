@@ -21,6 +21,27 @@ void MLAgent::_bind_methods()
 	// GDVIRTUAL_BIND(end_episode);
 	GDVIRTUAL_BIND(on_actions_received, "actions");
 	GDVIRTUAL_BIND(collect_observations, "sensor");
+
+	// Editor-exposed properties for model configuration
+	ClassDB::bind_method(D_METHOD("set_inputs", "v"), &MLAgent::set_inputs);
+	ClassDB::bind_method(D_METHOD("get_inputs"), &MLAgent::get_inputs);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "ml/inputs"), "set_inputs", "get_inputs");
+
+	ClassDB::bind_method(D_METHOD("set_hidden_layers", "v"), &MLAgent::set_hidden_layers);
+	ClassDB::bind_method(D_METHOD("get_hidden_layers"), &MLAgent::get_hidden_layers);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "ml/hidden_layers"), "set_hidden_layers", "get_hidden_layers");
+
+	ClassDB::bind_method(D_METHOD("set_hidden_neurons", "v"), &MLAgent::set_hidden_neurons);
+	ClassDB::bind_method(D_METHOD("get_hidden_neurons"), &MLAgent::get_hidden_neurons);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "ml/hidden_neurons"), "set_hidden_neurons", "get_hidden_neurons");
+
+	ClassDB::bind_method(D_METHOD("set_num_cont_actions", "v"), &MLAgent::set_num_cont_actions);
+	ClassDB::bind_method(D_METHOD("get_num_cont_actions"), &MLAgent::get_num_cont_actions);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "ml/num_cont_actions"), "set_num_cont_actions", "get_num_cont_actions");
+
+	ClassDB::bind_method(D_METHOD("set_discrete_actions_array", "arr"), &MLAgent::set_discrete_actions_array);
+	ClassDB::bind_method(D_METHOD("get_discrete_actions_array"), &MLAgent::get_discrete_actions_array);
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "ml/discrete_actions", PROPERTY_HINT_ARRAY_TYPE, "int"), "set_discrete_actions_array", "get_discrete_actions_array");
 }
 
 MLAgent::MLAgent()
@@ -35,7 +56,7 @@ void MLAgent::_ready()
 {
 	if (MLAgentsManager::get_singleton())
 	{
-		MLAgentsManager::get_singleton()->register_agent(this);
+		m_agent_id = MLAgentsManager::get_singleton()->register_agent(this);
 	}
 
 	// Optionally warn at startup if required virtuals are not implemented in script
@@ -74,7 +95,8 @@ void MLAgent::_exit_tree()
 {
 	if (MLAgentsManager::get_singleton())
 	{
-		MLAgentsManager::get_singleton()->unregister_agent(this);
+		if (m_agent_id >= 0)
+			MLAgentsManager::get_singleton()->unregister_agent_by_id(m_agent_id);
 	}
 }
 
@@ -94,6 +116,10 @@ void MLAgent::episode_interrupted()
 
 void MLAgent::end_episode()
 {
+	if (MLAgentsManager::get_singleton() && m_agent_id >= 0)
+	{
+		MLAgentsManager::get_singleton()->end_agent_episode_by_id(m_agent_id);
+	}
 }
 
 void MLAgent::add_reward(float p_increment)
@@ -117,4 +143,44 @@ void MLAgent::collect_observations(VectorSensor &sensor)
 {
 	VectorSensor *sensor_ptr = &sensor;
 	GDVIRTUAL_CALL(collect_observations, sensor_ptr);
+}
+
+// ----- Editor properties helpers -----
+void MLAgent::set_hidden_layers(int v)
+{
+	m_hidden_layers = v < 0 ? 0 : v;
+	// Rebuild m_hiddens to match layers x neurons, if neurons set
+	m_hiddens.assign(m_hidden_layers, m_hidden_neurons);
+}
+
+void MLAgent::set_hidden_neurons(int v)
+{
+	m_hidden_neurons = v < 0 ? 0 : v;
+	m_hiddens.assign(m_hidden_layers, m_hidden_neurons);
+}
+
+void MLAgent::set_discrete_actions_array(const Array &arr)
+{
+	m_num_disc_actions.clear();
+	m_num_disc_actions.reserve(arr.size());
+	for (int i = 0; i < arr.size(); ++i)
+	{
+		Variant v = arr[i];
+		if (v.get_type() == Variant::INT)
+		{
+			int val = static_cast<int>(v);
+			m_num_disc_actions.push_back(val);
+		}
+	}
+}
+
+Array MLAgent::get_discrete_actions_array() const
+{
+	Array arr;
+	arr.resize(static_cast<int>(m_num_disc_actions.size()));
+	for (int i = 0; i < static_cast<int>(m_num_disc_actions.size()); ++i)
+	{
+		arr[i] = m_num_disc_actions[i];
+	}
+	return arr;
 }

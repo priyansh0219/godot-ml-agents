@@ -1,6 +1,9 @@
 #include "mlagents_manager.h"
 #include "mlagent.h"
 
+#include "../protobuf/grpc_client.h"
+#include "../protobuf/proto_structs.h"
+
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/window.hpp>
@@ -15,7 +18,7 @@ MLAgentsManager *MLAgentsManager::singleton = nullptr;
 void MLAgentsManager::_bind_methods()
 {
     ClassDB::bind_method(D_METHOD("register_agent", "agent"), &MLAgentsManager::register_agent);
-    ClassDB::bind_method(D_METHOD("unregister_agent", "agent"), &MLAgentsManager::unregister_agent);
+    ClassDB::bind_method(D_METHOD("unregister_agent_by_id", "agent_id"), &MLAgentsManager::unregister_agent_by_id);
     ClassDB::bind_method(D_METHOD("get_agent_count"), &MLAgentsManager::get_agent_count);
     ClassDB::bind_method(D_METHOD("get_agents"), &MLAgentsManager::get_agents);
     ClassDB::bind_method(D_METHOD("step"), &MLAgentsManager::step);
@@ -44,28 +47,37 @@ MLAgentsManager *MLAgentsManager::get_singleton()
     return singleton;
 }
 
-void MLAgentsManager::register_agent(MLAgent *p_agent)
+int MLAgentsManager::register_agent(MLAgent *p_agent)
 {
     if (!p_agent)
     {
-        return;
+        return -1;
     }
     for (int i = 0; i < agents.size(); i++)
     {
         if (agents[i] == p_agent)
         {
-            return; // already registered
+            // already registered, return existing id
+            auto it = m_agent_ids.find(p_agent);
+            return it != m_agent_ids.end() ? it->second : -1;
         }
     }
     agents.push_back(p_agent);
+    int assigned_id = m_next_agent_id++;
+    m_agent_ids[p_agent] = assigned_id;
+    m_id_to_agent[assigned_id] = p_agent;
+    return assigned_id;
 }
 
-void MLAgentsManager::unregister_agent(MLAgent *p_agent)
+void MLAgentsManager::unregister_agent_by_id(int agent_id)
 {
-    if (!p_agent)
-    {
+    if (agent_id < 0)
         return;
-    }
+    auto itptr = m_id_to_agent.find(agent_id);
+    if (itptr == m_id_to_agent.end())
+        return;
+    MLAgent *p_agent = itptr->second;
+    // Remove from vector
     for (int i = 0; i < agents.size(); i++)
     {
         if (agents[i] == p_agent)
@@ -74,6 +86,9 @@ void MLAgentsManager::unregister_agent(MLAgent *p_agent)
             break;
         }
     }
+    // Erase maps
+    m_id_to_agent.erase(itptr);
+    m_agent_ids.erase(p_agent);
 }
 
 int32_t MLAgentsManager::get_agent_count() const
@@ -94,8 +109,34 @@ Array MLAgentsManager::get_agents() const
 
 void MLAgentsManager::step()
 {
-    // Per-frame tick for MLAgents. For now, just a placeholder to show it runs.
-    // In the future, you can iterate agents and drive inference or training steps.
+    // Lazy-initialize the gRPC client and send Init once using the first agent's model props
+    if (!m_initialized)
+    {
+        if (agents.is_empty())
+        {
+            return; // nothing to initialize yet
+        }
+
+        // Build InitProps from first agent
+        MLAgent *first = agents[0];
+        GDMLAgentInitProps init{};
+        init.num_agents = agents.size();
+        init.inputs = first->get_inputs();
+        init.hiddens = first->get_hiddens();
+        init.num_cont_actions = first->get_num_cont_actions();
+        init.disc_actions = first->get_num_disc_actions();
+
+        if (!m_client)
+        {
+            // TODO: Make endpoint configurable; use localhost default for now
+            // m_client = std::make_unique<AgentClient>(std::string("127.0.0.1:50051"));
+        }
+
+        m_client->GDMLAgentsInit(init);
+        m_initialized = true;
+    }
+
+    // TODO: Build StepProps per agent, call Step, and dispatch actions back to agents
 }
 
 void MLAgentsManager::_on_process_frame()
@@ -140,4 +181,13 @@ void MLAgentsManager::_disconnect_frame_signal()
     {
         tree->disconnect("process_frame", callable_mp(this, &MLAgentsManager::_on_process_frame));
     }
+}
+
+void MLAgentsManager::end_agent_episode_by_id(int agent_id)
+{
+    if (!m_client)
+        return;
+    if (agent_id < 0)
+        return;
+    m_client->EndAgentEpisode(agent_id);
 }

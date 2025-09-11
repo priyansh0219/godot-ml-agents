@@ -27,8 +27,11 @@ env_proto.Append(CPPPATH=[grpc_include_dir_path])
 
 grpc_lib_path = os.path.join(grpc_parent_dir, "lib")
 env_proto.Append(LIBPATH=[grpc_lib_path])
+# env_proto.Append(LIBS=[
+#     "grpc", "grpc++", "gpr", "address_sorting", "cares", "crypto", "libprotobuf", "ssl", "libupb", "zlib"
+# ])
 env_proto.Append(LIBS=[
-    "libprotobuf"
+    "libprotobuf-lite", "absl_base"
 ])
 
 proto_cpp_sources = Glob("protobuf/*.cc")
@@ -49,5 +52,13 @@ library = env.SharedLibrary(
 )
 
 env.Depends(library, proto_targets)
+
+env.Append(LIBPATH=[grpc_lib_path])
+env.Append(LIBS=env_proto["LIBS"])
+
+# Force dynamic runtime library for all builds to match Godot
+if env["platform"] == "windows":
+    env.Append(CCFLAGS=["/MD"])
+    env_proto.Append(CCFLAGS=["/MD"])
 
 Default(library)
