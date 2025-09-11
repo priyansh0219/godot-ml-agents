@@ -1,0 +1,69 @@
+[gd_scene load_steps=8 format=3 uid="uid://balrekp1eroeo"]
+
+[ext_resource type="Script" uid="uid://curcnc3beoej5" path="res://player.gd" id="1_fc0e3"]
+[ext_resource type="Script" uid="uid://dv5j16blbdhnh" path="res://Scripts/enemy.gd" id="2_e2o6t"]
+[ext_resource type="PackedScene" uid="uid://dnbqikbexwsu6" path="res://pacman.fbx" id="3_feb5d"]
+[ext_resource type="PackedScene" uid="uid://b3v1nmticwgls" path="res://mariocube.fbx" id="4_fc0e3"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_feb5d"]
+radius = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_80nbo"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7jktm"]
+size = Vector3(2.12445, 2.25, 2.20407)
+
+[node name="game" type="Node3D"]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.948479, 0.316841, 0, -0.316841, 0.948479, -83.7134, 32.3339, -22.743)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-0.999879, 0.0121996, -0.00961429, -1.62579e-09, 0.618971, 0.785414, 0.0155327, 0.785319, -0.618896, 0, 21.6718, -32.4717)
+
+[node name="Player" type="CharacterBody3D" parent="." groups=["player"]]
+transform = Transform3D(0.999465, 0, 0.032719, 0, 1, 0, -0.032719, 0, 0.999465, 0, 2.44786, 0)
+script = ExtResource("1_fc0e3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.219126, 0)
+shape = SubResource("SphereShape3D_feb5d")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="Player"]
+
+[node name="Label" type="Label" parent="Player/CanvasLayer"]
+anchors_preset = -1
+anchor_left = 0.025
+anchor_top = 0.028
+anchor_right = 0.081
+anchor_bottom = 0.073
+offset_left = -8.8
+offset_top = -11.144
+offset_right = 7.688
+offset_bottom = 10.696
+metadata/_edit_use_anchors_ = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player"]
+
+[node name="pacman" parent="Player/MeshInstance3D" instance=ExtResource("3_feb5d")]
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, -0.695951, 0)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D"]
+transform = Transform3D(50, 0, 0, 0, 1, 0, 0, 0, 50, 0, 0, 0)
+shape = SubResource("BoxShape3D_80nbo")
+
+[node name="CSGBox3D" type="CSGBox3D" parent="StaticBody3D"]
+size = Vector3(50, 1, 50)
+
+[node name="Enemy" type="CharacterBody3D" parent="." groups=["enemies"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9015, -17.292)
+script = ExtResource("2_e2o6t")
+
+[node name="mariocube" parent="Enemy" instance=ExtResource("4_fc0e3")]
+transform = Transform3D(0.07, 0, 0, 0, 0.07, 0, 0, 0, 0.07, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Enemy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0882064, 1.26317, -0.0206642)
+shape = SubResource("BoxShape3D_7jktm")
