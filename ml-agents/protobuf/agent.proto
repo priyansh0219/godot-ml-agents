@@ -3,16 +3,57 @@ syntax = "proto3";
 package agent;
 
 service AgentService {
-  rpc PlayStep(PlayStepRequest) returns (ActionResponse) {}
+  rpc GDMLAgentsInit(InitProps) returns (Empty) {}
+  rpc Step(StepProps) returns (ActionBuffers) {}
+  rpc EndAgentEpisode(EndEpisodeProps) returns (Empty) {}
 }
 
-message PlayStepRequest {
-  repeated float state = 1;
-  float reward = 2;
-  bool done = 3;
+message InitProps {
+  int32 num_agents = 1;
+  int32 inputs = 2;
+  repeated int32 hiddens = 3;
+  InitPropsActions outputs = 4;
 }
 
-message ActionResponse {
-  repeated float action = 1;
+message InitPropsActions {
+  // number of continuous actions since their values will always be -1 to 1
+  int32 continuous_actions = 1;
+
+  // len(array) will be the number of discrete actions
+  // and their value is the 0 to value of discrete actions values we want
+  repeated int32 discrete_actions = 2;
 }
 
+message StepProps {
+  repeated AgentStepProp agent_steps = 1;
+}
+
+message AgentStepProp {
+  int32 agent_id = 1;
+  repeated Vector3 vector_sensor = 2;
+  float reward = 3;
+  bool done = 4;
+}
+
+message ActionBuffers {
+  repeated ActionBuffer action_buffers = 1;
+}
+
+message ActionBuffer {
+  repeated float continuous_actions = 1;
+  repeated int32 discrete_actions = 2; 
+}
+
+message EndEpisodeProps {
+  int32 agent_id = 1;
+}
+
+message Vector3 {
+  float x = 1;
+  float y = 2;
+  float z = 3;
+}
+
+message Empty {
+
+}
