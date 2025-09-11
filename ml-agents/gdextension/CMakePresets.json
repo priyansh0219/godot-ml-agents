@@ -20,7 +20,7 @@
       "name": "windows-debug",
       "displayName": "64bit Windows Debug",
       "inherits": "default",
-      "binaryDir": "${sourceDir}/../build_${env:PROJECT_NAME}_Windows-AMD64",
+      "binaryDir": "${sourceDir}/build",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",

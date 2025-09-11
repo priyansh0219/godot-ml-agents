@@ -2,9 +2,8 @@
 #define MLAGENT_H
 
 #include <godot_cpp/classes/node3d.hpp>
-#include <action_buffers.h>
-#include <vector_sensor.h>
-#include <godot_cpp/core/gdvirtual.gen.inc>
+#include "action_buffers.h"
+#include "vector_sensor.h"
 #include <godot_cpp/variant/array.hpp>
 #include <vector>
 
@@ -51,12 +50,6 @@ namespace godot
 		// Toggle whether to warn if required script implementations are missing.
 		void set_require_script_impls(bool p_required) { m_require_script_impls = p_required; }
 		bool is_require_script_impls() const { return m_require_script_impls; }
-
-		// GDScript-overridable virtuals
-		GDVIRTUAL0(on_episode_begin);
-		GDVIRTUAL0(episode_interrupted);
-		GDVIRTUAL1(on_actions_received, ActionBuffers *);
-		GDVIRTUAL1(collect_observations, VectorSensor *);
 
 		// Model props API (C++)
 		// Agent id assigned by manager

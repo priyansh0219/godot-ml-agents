@@ -24,6 +24,8 @@ void initialize_example_module(ModuleInitializationLevel p_level)
 	GDREGISTER_RUNTIME_CLASS(MLAgentsManager);
 	GDREGISTER_RUNTIME_CLASS(VectorSensor);
 
+	
+
 	// Create and register Engine singleton
 	MLAgentsManager *manager = memnew(MLAgentsManager);
 	Engine::get_singleton()->register_singleton("MLAgents", manager);
